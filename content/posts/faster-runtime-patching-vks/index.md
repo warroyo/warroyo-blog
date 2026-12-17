@@ -86,14 +86,12 @@ kubectl get --raw /metrics | grep -E 'kubernetes_feature_enabled\{name="(ImageVo
       <div class="rpd-arrow rpd-tall"><i>one app</i></div>
     </div>
   </div>
-
   <div class="rpd-argo">
     <b>Argo CD</b><span>ApplicationSet</span><span class="rpd-sep"></span>
     <em>sets each app's runtime from its line, then syncs</em>
     <span class="rpd-narrow">reads the runtime pointer and every app manifest</span>
   </div>
   <div class="rpd-arrow rpd-tall"></div>
-
   <div class="rpd-cluster">
     <p class="rpd-label">VKS cluster</p>
     <div class="rpd-pods">
@@ -108,7 +106,6 @@ kubectl get --raw /metrics | grep -E 'kubernetes_feature_enabled\{name="(ImageVo
         <div class="rpd-layer rpd-vol">app volume<small>/app</small></div></div>
     </div>
   </div>
-
   <div class="rpd-take">
     <div><span class="rpd-dot rpd-sig"></span><span><b>Runtime CVE:</b> 1 PR, 0 app builds, every app patched</span></div>
     <div><span class="rpd-dot rpd-ink"></span><span><b>App change:</b> 1 build, 1 app, the runtime untouched</span></div>
