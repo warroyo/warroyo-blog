@@ -1,5 +1,5 @@
 ---
-title: "Patching Runtimes at Scale on VKS: What Cloud Foundry Taught Us, with TrueSource, Image Volumes and Argo CD"
+title: "Patching Runtimes at Scale on VKS"
 date: 2026-12-17T22:49:38.000Z
 draft: false
 summary: "patching the runtime under every app on VKS with one commit, the Cloud Foundry way"
