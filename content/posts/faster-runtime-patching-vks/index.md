@@ -36,6 +36,8 @@ For the rest of this post, let's use the recent PHP vulnerability, PHP2Shell ([C
 
 If we look at the code below, we'll see that we have the image set to `platform-runtime` and that we're mapping a volume in for the application. As we go through the rest of this post, we'll talk about the platform runtime even more, but in this case what we'll end up using is TrueSource. [TrueSource Trusted Artifacts](https://techdocs.broadcom.com/us/en/truesource-software/platform/truesource-trusted-artifacts/commercial/trusted-artifacts/index.html) specifically are going to give us a known, trusted source to pull our base image, or runtime image, from, so that we know we're getting the patches and we have the provenance for where they came from.
 
+In the rest of the post, we'll walk through using a combination of TrueSource, [Renovate](https://docs.renovatebot.com/), [Argo CD](https://argo-cd.readthedocs.io/) and [vSphere Kubernetes Service(VKS)](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-service-administration-and-development/9-0/managing-vsphere-kubernetes-service.html) to roll out a patch without having to change the application. As part of that, the `platform-runtime` placeholder gets replaced dynamically with the real runtime image.
+
 ```yaml
       containers:
         - name: app
