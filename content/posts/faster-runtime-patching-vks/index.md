@@ -30,6 +30,8 @@ On top of that, every one of those 1,000 images gets scanned and reports the sam
 
 Recently, Kubernetes added a feature called [image volumes](https://kubernetes.io/docs/concepts/storage/volumes/#image). Image volumes let a Pod mount the contents of an OCI image as a read-only volume, so those files no longer have to be baked into the container image. That means a Kubernetes manifest can have, in this case, a runtime image as the container and the app as an image volume mounted into it ([here's how to use one](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/)). What this allows us to do is split the application from the underlying runtime, which follows a similar pattern to what we've done with Cloud Foundry. It's not exactly the same, but it starts to bring in some of the same benefits.
 
+For the rest of this post, let's use the recent PHP vulnerability, PHP2Shell ([CVE-2026-109618](https://nvd.nist.gov/vuln/detail/CVE-2026-109618) and [CVE-2026-109619](https://nvd.nist.gov/vuln/detail/CVE-2026-109619)), as an example. It's a remote code execution bug in PHP 7.3 through 8.5, so every PHP app needs a patched runtime. In my lab, I have a few PHP apps running on PHP 8.5.11, which is vulnerable, and we'll walk through getting all of them patched without rebuilding a single one.
+
 ### The runtime is the container image
 
 <!-- TODO: The platform owns this image: TrueSource php-fpm, pinned by digest, the same for every app on a runtime line. The app's Deployment names a placeholder, not an image. -->
