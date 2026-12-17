@@ -1,0 +1,378 @@
+---
+title: "Patching Runtimes at Scale on VKS: What Cloud Foundry Taught Us, with TrueSource, Image Volumes and Argo CD"
+date: 2026-12-17T22:49:38.000Z
+draft: false
+summary: "patching the runtime under every app on VKS with one commit, the Cloud Foundry way"
+tags: ["kubernetes", "vmware", "vks", "vcf", "argocd", "cloud-native"]
+---
+
+<!-- TODO: Figures still to make: img-1 (CF pattern, the platform swaps the layer under the apps), img-2 (PR #8 with the green verify check), img-3 (PR #12 failed verify), img-4 (Argo CD UI, four apps synced on the new digest), img-5 (PR #11 automerge disabled). Scale comparison table for 'What it costs at scale' still to build (static HTML, 10 / 100 / 1,000 apps). Before publishing: confirm PHP2Shell CVE-2026-109618/109619 and CVE-2026-126714 IDs and fixed versions on php.net and NVD; push github.com/warroyo/runtime-patching-lab public; rewrite its README for PHP. -->
+
+<!-- TODO: Opening, no heading: Cloud Foundry has patched the layer under apps for years and it works at scale (your field experience, no customer names or numbers). Then PHP2Shell: remote code execution in PHP 5.4 to 8.5, exploited, so every PHP app needs a new runtime. Close with the question: can Kubernetes do what CF does, and what this post covers. -->
+
+## A pattern we know works
+
+<!-- TODO: What Cloud Foundry does: the platform owns the layer under the apps and patches it; apps don't rebuild. Then PHP2Shell as the CVE we follow through the post (cite php.net and NVD). -->
+
+![](img-1.png)
+
+## On Kubernetes, every app owns its runtime
+
+<!-- TODO: Why FROM php turns one CVE into N PRs, N builds, N scans, N owners. Teaser: at 1,000 apps that's 1,000 builds versus one PR. -->
+
+## Split the runtime from the app
+
+<!-- TODO: The idea in two sentences: the runtime is the container image the platform picks; the app is a FROM scratch image volume mounted at /app. Explain image volumes here (the post is standalone). -->
+
+### The runtime is the container image
+
+<!-- TODO: The platform owns this image: TrueSource php-fpm, pinned by digest, the same for every app on a runtime line. The app's Deployment names a placeholder, not an image. -->
+
+```yaml
+      containers:
+        - name: app
+          image: platform-runtime   # placeholder, replaced by the platform
+          command: ["php", "-d", "extension=/app/ext/igbinary.so", "-S", "0.0.0.0:8080", "-t", "/app"]
+          volumeMounts:
+            - name: app
+              mountPath: /app
+      volumes:
+        - name: app
+          image:
+            reference: igbinary-api
+```
+
+### The app is a FROM scratch image volume
+
+<!-- TODO: No OS, no interpreter, just the app's files. What ends up in the volume (code, Composer packages, compiled extensions) and how small it is (273 bytes for hello, 346 KB for igbinary-api). VKS 1.37 has ImageVolume on; how to check. -->
+
+```dockerfile
+# App volume: no OS, no interpreter. The image root is mounted at the
+# volume's mountPath (/app), so files go at /.
+FROM scratch
+COPY index.php /index.php
+```
+
+```sh
+kubectl get --raw /metrics | grep -E 'kubernetes_feature_enabled\{name="(ImageVolume|ImageVolumeWithDigest|MutatingAdmissionPolicy)"'
+```
+
+## The pipeline in one picture
+
+<!-- TODO: Walk the figure: the platform path (runtime patch) and the app-team path (app change) both end in Argo CD; every Pod is the shared runtime plus its own app volume. -->
+
+{{< bundle-asset "diagram.css" >}}
+
+<figure class="rpd" role="group" aria-label="Two paths into the cluster. A runtime patch: TrueSource publishes it, Renovate opens one signed pull request to the runtime pointer, and Argo CD sets it on every app. An app change: CI builds one app volume and changes one app. Every Pod runs the shared runtime image with its own app volume at /app.">
+  <div class="rpd-paths">
+    <div class="rpd-lane rpd-platform">
+      <p class="rpd-label">Platform</p>
+      <p class="rpd-sub">a runtime patch</p>
+      <div class="rpd-node"><b>TrueSource</b><span>signed runtime images</span></div>
+      <div class="rpd-arrow"><i>new patch</i></div>
+      <div class="rpd-node"><b>Renovate</b><span>one PR, signature verified</span></div>
+      <div class="rpd-arrow"><i>merge</i></div>
+      <div class="rpd-node rpd-key"><b>Runtime pointer</b><code>line: image@digest</code></div>
+      <div class="rpd-arrow rpd-tall"><i>one commit</i></div>
+    </div>
+    <div class="rpd-lane rpd-app">
+      <p class="rpd-label">App team</p>
+      <p class="rpd-sub">a code or dependency change</p>
+      <div class="rpd-node"><b>App repo</b><span>code + dependencies</span></div>
+      <div class="rpd-arrow"><i>push</i></div>
+      <div class="rpd-node"><b>CI</b><span>builds one app volume</span></div>
+      <div class="rpd-arrow"><i>new digest</i></div>
+      <div class="rpd-node rpd-key"><b>App manifest</b><code>line + volume digest</code></div>
+      <div class="rpd-arrow rpd-tall"><i>one app</i></div>
+    </div>
+  </div>
+
+  <div class="rpd-argo">
+    <b>Argo CD</b><span>ApplicationSet</span><span class="rpd-sep"></span>
+    <em>sets each app's runtime from its line, then syncs</em>
+    <span class="rpd-narrow">reads the runtime pointer and every app manifest</span>
+  </div>
+  <div class="rpd-arrow rpd-tall"></div>
+
+  <div class="rpd-cluster">
+    <p class="rpd-label">VKS cluster</p>
+    <div class="rpd-pods">
+      <div class="rpd-pod"><b>Pod · app-a</b>
+        <div class="rpd-layer rpd-rt">runtime image<small>shared</small></div>
+        <div class="rpd-layer rpd-vol">app volume<small>/app</small></div></div>
+      <div class="rpd-pod"><b>Pod · app-b</b>
+        <div class="rpd-layer rpd-rt">runtime image<small>shared</small></div>
+        <div class="rpd-layer rpd-vol">app volume<small>/app</small></div></div>
+      <div class="rpd-pod"><b>Pod · app-n</b>
+        <div class="rpd-layer rpd-rt">runtime image<small>shared</small></div>
+        <div class="rpd-layer rpd-vol">app volume<small>/app</small></div></div>
+    </div>
+  </div>
+
+  <div class="rpd-take">
+    <div><span class="rpd-dot rpd-sig"></span><span><b>Runtime CVE:</b> 1 PR, 0 app builds, every app patched</span></div>
+    <div><span class="rpd-dot rpd-ink"></span><span><b>App change:</b> 1 build, 1 app, the runtime untouched</span></div>
+  </div>
+</figure>
+
+## Following one CVE through the platform path
+
+<!-- TODO: Set up the walk: the lab's php-8.5 line was on 8.5.11 (both CVEs open) and one PR moved it to 8.5.13 (both fixed). -->
+
+### A patched runtime ships
+
+<!-- TODO: What TrueSource is, high level only: hardened images rebuilt from verified source, signed, with SLSA provenance and SBOMs. Link the public TechDocs page. Pulled through a Harbor proxy cache. -->
+
+### Renovate opens one PR to the pointer
+
+<!-- TODO: The runtime pointer: one file in platform git mapping each runtime line to a digest-pinned image. -->
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-runtimes
+  namespace: platform-runtimes
+data:
+  php-8.5: <harbor>/<proxy-project>/containers/photon-5/php-fpm:8.5.13-photon-5-r9@sha256:366a5f5972007e075ac58b4d494a69d5a4c832826fe5ca0894077a5cb93e539c
+```
+
+<!-- TODO: How Renovate reads it: regex versioning because the tags carry a photon-5-rN build suffix; it looks tags up on Broadcom and writes the Harbor path back. Patches automerge, a new minor is disabled (it becomes a new line), and the php constraint in composer.json is left alone. -->
+
+```json
+{
+  "customType": "regex",
+  "managerFilePatterns": [
+    "/^pipeline/platform/runtimes\\.yaml$/"
+  ],
+  "matchStrings": [
+    "\\s(?<line>[a-z]+-\\d+\\.\\d+): (?<depName>[^\\s@]+/photon-5/[a-z-]+):(?<currentValue>[^\\s@:]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+  ],
+  "datasourceTemplate": "docker",
+  "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>photon-5)-r(?<build>\\d+)$",
+  "depTypeTemplate": "runtime-line",
+  "packageNameTemplate": "{{{replace '<harbor>/<proxy-project>/' '<tanzu-hub-registry>/' depName}}}"
+}
+```
+
+```json
+{ "matchDepTypes": ["runtime-line"], "separateMinorPatch": true },
+{ "matchDepTypes": ["runtime-line"], "matchUpdateTypes": ["minor", "major"], "enabled": false },
+{ "matchDepTypes": ["runtime-line"], "matchUpdateTypes": ["patch", "digest"],
+  "groupName": "runtime patches", "automerge": true, "automergeType": "pr" },
+{ "matchManagers": ["composer"], "automerge": false },
+{ "matchManagers": ["composer"], "matchDepNames": ["php"], "enabled": false }
+```
+
+```diff
+ data:
+-  php-8.5: <harbor>/<proxy-project>/containers/photon-5/php-fpm:8.5.11-photon-5-r4@sha256:8304b57fe068b1d24f7b799cbaa6ba640d65de30d75f564d622516acbd12c092
++  php-8.5: <harbor>/<proxy-project>/containers/photon-5/php-fpm:8.5.13-photon-5-r9@sha256:366a5f5972007e075ac58b4d494a69d5a4c832826fe5ca0894077a5cb93e539c
+```
+
+![](img-2.png)
+
+#### Aside: automerge only after cosign verify, once per fleet
+
+<!-- TODO: The check runs on the pointer PR: cosign verifies the signature and the SLSA provenance against Broadcom's published key. Once for the whole fleet, not once per app pipeline. Why --insecure-ignore-tlog, and why platformAutomerge is false. A digest Broadcom never signed fails. -->
+
+```yaml
+      - name: Verify signature and provenance of every runtime line
+        run: |
+          set -euo pipefail
+          yq '.data | to_entries | .[] | .key + " " + .value' pipeline/platform/runtimes.yaml |
+          while read -r line image; do
+            image=${image/<harbor>\/<proxy-project>\//<tanzu-hub-registry>/}
+            name=${image%@*}
+            ref="${name%:*}@${image#*@}"
+            echo "::group::$line ($ref)"
+            cosign verify --key .github/cosign/truesource.pub --insecure-ignore-tlog "$ref" > /dev/null
+            cosign verify-attestation --key .github/cosign/truesource.pub --insecure-ignore-tlog \
+              --type slsaprovenance1 "$ref" > /dev/null
+            echo "::endgroup::"
+            echo "$line: signed, SLSA provenance verified"
+          done
+```
+
+```
+Error: no signatures found
+error during command execution: no signatures found
+##[error]Process completed with exit code 10.
+```
+
+![](img-3.png)
+
+### The ApplicationSet injects the pointer into every app
+
+<!-- TODO: The app team picks a line in app.yaml and pins only its own app volume. The ApplicationSet matrix reads every app and the pointer, and sets platform-runtime to the line's image with kustomize images. -->
+
+```yaml
+# Read by the ApplicationSet. The app team picks a runtime line;
+# the platform decides which image that line means.
+app:
+  runtime: php-8.5
+```
+
+```yaml
+# The app team pins its own app volume (CI updates this digest).
+# The runtime image (platform-runtime) is set by the platform's ApplicationSet.
+images:
+  - name: igbinary-api
+    newName: ghcr.io/warroyo/runtime-patching-lab/igbinary-api
+    digest: sha256:f66628f2cebb028d4cc9c979f2ce5cdac5d7eb6b088ed55937a3a9db9523887b
+```
+
+```yaml
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: https://github.com/warroyo/runtime-patching-lab.git
+              revision: main
+              files:
+                - path: pipeline/apps/*/app.yaml
+              requeueAfterSeconds: 30
+          - git:
+              repoURL: https://github.com/warroyo/runtime-patching-lab.git
+              revision: main
+              files:
+                - path: pipeline/platform/runtimes.yaml
+              pathParamPrefix: runtimes
+              requeueAfterSeconds: 30
+  template:
+    metadata:
+      name: '{{ .path.basename }}'
+      labels:
+        runtime-line: '{{ .app.runtime }}'
+    spec:
+      source:
+        kustomize:
+          images:
+            - 'platform-runtime={{ index .data .app.runtime }}'
+      destination:
+        name: demo-cluster   # the cluster Secret's name
+        namespace: demo-ns
+```
+
+### Pods restart on the new runtime; the apps are untouched
+
+<!-- TODO: What happened after the merge: the check passed, the PR automerged, all 8 Pods were Ready on 8.5.13 within 59s. No app repo, build or image changed. The igbinary .so built on 8.5.11 loads unchanged on 8.5.13. -->
+
+```
+hello on PHP 8.5.13
+igbinary-api on PHP 8.5.13: igbinary 3.2.17RC1 (/app/ext/igbinary.so, round trip ok), guzzlehttp/psr7 2.13.8
+```
+
+![](img-4.png)
+
+## What keeps it safe
+
+<!-- TODO: Why handing the runtime to the platform doesn't mean losing control: guardrails on what apps can run, how a bad runtime fails, how you roll back, and how you see the fleet. -->
+
+### Apps can't pick their own runtime
+
+<!-- TODO: A ValidatingAdmissionPolicy: Deployments must name a runtime line, the line must exist in the pointer, and the app container must run the platform's image by digest. What it denied in the lab. -->
+
+```yaml
+  variables:
+    - name: line
+      expression: >-
+        has(object.metadata.labels) && 'runtime.example.com/line' in object.metadata.labels
+        ? object.metadata.labels['runtime.example.com/line'] : ''
+    - name: platformRepo
+      expression: >-
+        variables.line in params.data
+        ? params.data[variables.line].split('@')[0].substring(0, params.data[variables.line].split('@')[0].lastIndexOf(':'))
+        : ''
+    - name: apps
+      expression: object.spec.template.spec.containers.filter(c, c.name == 'app')
+  validations:
+    - expression: variables.line != ''
+      message: "Deployments here must set the label runtime.example.com/line"
+    - expression: variables.platformRepo != ''
+      messageExpression: "'unknown runtime line: ' + variables.line"
+    - expression: variables.apps.all(c, c.image.contains('@sha256:'))
+      messageExpression: "'container app must be digest-pinned by the platform (line ' + variables.line + ')'"
+    - expression: >-
+        variables.apps.all(c, c.image.split('@')[0].substring(0, c.image.split('@')[0].lastIndexOf(':')) == variables.platformRepo)
+      messageExpression: "'container app must run the platform runtime for ' + variables.line + ' (' + variables.platformRepo + ')'"
+```
+
+```
+own image (docker hub): container app must be digest-pinned by the platform (line php-8.5)
+tag not digest: container app must be digest-pinned by the platform (line php-8.5)
+unknown line: unknown runtime line: php-8.4
+platform image: deployment.apps/hello-a configured (server dry run)
+```
+
+### A bad runtime stalls; old Pods keep serving
+
+<!-- TODO: The wrong-minor test: an 8.4 image under php-8.5. Pure PHP apps ran fine; igbinary-api's new Pod never got Ready because the extension's module API didn't match, the rollout hit its progress deadline, and maxUnavailable 0 kept the old Pods serving. -->
+
+```
+PHP Warning:  PHP Startup: igbinary: Unable to initialize module
+Module compiled with module API=20250925
+PHP    compiled with module API=20240924
+These options need to match
+```
+
+```
+ReplicaSet "igbinary-api-68b9c7d8f6" has timed out progressing.
+```
+
+### Rollback is git revert
+
+<!-- TODO: Revert the pointer commit and the fleet goes back (Pods Ready 256 to 311s after the push). Renovate offers the patch again but won't automerge it a second time: a person merges it. -->
+
+```sh
+git revert --no-edit $(git log --format=%H -1 --grep='v8.5.13-photon-5-r9')
+git push origin main
+```
+
+```
+🚦 **Automerge**: Disabled because a matching PR was automerged previously.
+```
+
+![](img-5.png)
+
+### Seeing the fleet
+
+<!-- TODO: Which apps run which runtime digest, and whether each line is current. Image volumes don't show in kube_pod_container_info, so runtime findings and app findings never mix. -->
+
+```
+$ pipeline/scripts/fleet.sh demo-ns
+php-8.5  sha256:366a5f597200  current  pods=8  apps=hello-a,hello-b,hello-c,igbinary-api
+```
+
+```promql
+count by (image_spec) (kube_pod_container_info{namespace="demo-ns", container="app"})
+```
+
+### What's not there yet
+
+<!-- TODO: One line: no rollout waves (Progressive Syncs are off and the Argo CD Service's CR can't turn them on) and polling instead of a webhook. -->
+
+## The app team's path
+
+<!-- TODO: What stays with the app team: their code and dependencies, and the choice of runtime line. -->
+
+### A dependency CVE rebuilds one app volume
+
+<!-- TODO: The psr7 2.13.8 to 3.6.2 update: Renovate PR, app team merges, CI rebuilds the volumes against the line's runtime; hello's digest came out the same, only igbinary-api changed and only its 2 Pods restarted. -->
+
+```yaml
+image=$(yq ".data[\"$line\"]" pipeline/platform/runtimes.yaml)
+echo "image=${image/<harbor>\/<proxy-project>\//<tanzu-hub-registry>/}" >> "$GITHUB_OUTPUT"
+```
+
+### A new runtime minor is a new line
+
+<!-- TODO: Moving to a new minor is the app team's change: the platform adds the line to the pointer first, then the app switches its line. 8.1 and 8.0 apps have no PHP2Shell fix, so they move lines. Aside, one or two sentences: native code in the volume is built against the line's ABI; a patch keeps it, a minor doesn't; an extension the runtime ships is switched on, one it doesn't ship is built in the app's own build (link the igbinary-api Containerfile in the repo). -->
+
+## What it costs at scale
+
+<!-- TODO: Per runtime CVE at N apps: the rebuild model is N PRs, N approvals, N builds, N scans, up to N x 121 MB pushed; the pointer model is 1 PR, 0 builds, 1 signature check. At 1,000 apps: 17 to 167 CI-hours and about 121 GB. Two CVEs a few weeks apart double one and not the other. Pod restarts are N in both. -->
+
+## Wrapping up
+
+<!-- TODO: What you'd take away, the off-the-shelf pieces, and a custom controller as an option for later. Link the repo. -->
