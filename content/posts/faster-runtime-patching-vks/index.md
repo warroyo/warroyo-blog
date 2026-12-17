@@ -12,7 +12,7 @@ With the amount of CVEs that are coming out these days, patching apps on Kuberne
 
 ## A pattern we know works
 
-<!-- TODO: What Cloud Foundry does: the platform owns the layer under the apps and patches it; apps don't rebuild. Then PHP2Shell as the CVE we follow through the post (cite php.net and NVD). -->
+I mentioned this in the intro, but a little more detail. With Cloud Foundry, there's this concept of stemcells, and the stemcells hold the actual underlying OS, and by patching the stemcells, you can simply roll out those across your platform, and all the apps underneath will end up getting a patched OS. Then there's the second piece of the actual application runtime. This is handled through buildpacks, so you can restage an application with a new buildpack without changing any of the application code, and it will be patched. This can all be managed by the platform team without having to go to the application teams because of ABI compatibility. So, for example, patching the recent PHP vulnerability for many teams running Cloud Foundry was simply taking in the new patch from the buildpack and restaging their applications. No application teams to bother, no pipelines to have to rerun or anything like that. Very simple for the platform team to manage.
 
 ![](img-1.png)
 
