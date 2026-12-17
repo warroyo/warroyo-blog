@@ -28,7 +28,7 @@ On top of that, every one of those 1,000 images gets scanned and reports the sam
 
 ## Split the runtime from the app
 
-Recently, Kubernetes released a new feature called [image volumes](https://kubernetes.io/docs/concepts/storage/volumes/#image). The image volumes allows us to split the image layers that run at deployment time. So a Kubernetes manifest could have, for example, in this case, an app layer as well as a runtime image. So what this allows us to do now is split that application from the actual underlying runtime, which follows a similar pattern to what we've done with Cloud Foundry. It's not exactly the same, but it starts to bring in some of the same benefits.
+Recently, Kubernetes added a feature called [image volumes](https://kubernetes.io/docs/concepts/storage/volumes/#image). Image volumes let a Pod mount the contents of an OCI image as a read-only volume, so those files no longer have to be baked into the container image. That means a Kubernetes manifest can have, in this case, a runtime image as the container and the app as an image volume mounted into it ([here's how to use one](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/)). What this allows us to do is split the application from the underlying runtime, which follows a similar pattern to what we've done with Cloud Foundry. It's not exactly the same, but it starts to bring in some of the same benefits.
 
 ### The runtime is the container image
 
