@@ -22,7 +22,7 @@ So, for example, patching the recent PHP vulnerability, PHP2Shell, for many team
 
 ## On Kubernetes, every app owns its runtime
 
-<!-- TODO: Why FROM php turns one CVE into N PRs, N builds, N scans, N owners. Teaser: at 1,000 apps that's 1,000 builds versus one PR. -->
+If we look at the way this is done in Kubernetes, typically you'll have a Dockerfile, and at the top of that Dockerfile there will be a `FROM` line with the base image that's going to be used. This base image is then built on top of with any of the runtime dependencies as well as the application. This is baked into that Dockerfile, and that's typically how the images are created for each application. So if we need to patch many applications, not only do we have to get an updated base image, we also then have to go through and run build pipelines for every application so that they pull down the latest and build on top of it, and then we have to roll that out into our actual Kubernetes cluster. So if we have 1,000 applications, that would mean 1,000 build pipelines that would run. That could be potentially managed by multiple teams.
 
 ## Split the runtime from the app
 
