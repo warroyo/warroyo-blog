@@ -28,7 +28,7 @@ On top of that, every one of those 1,000 images gets scanned and reports the sam
 
 ## Split the runtime from the app
 
-<!-- TODO: The idea in two sentences: the runtime is the container image the platform picks; the app is a FROM scratch image volume mounted at /app. Explain image volumes here (the post is standalone). -->
+Recently, Kubernetes released a new feature called [image volumes](https://kubernetes.io/docs/concepts/storage/volumes/#image). The image volumes allows us to split the image layers that run at deployment time. So a Kubernetes manifest could have, for example, in this case, an app layer as well as a runtime image. So what this allows us to do now is split that application from the actual underlying runtime, which follows a similar pattern to what we've done with Cloud Foundry. It's not exactly the same, but it starts to bring in some of the same benefits.
 
 ### The runtime is the container image
 
