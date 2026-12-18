@@ -207,11 +207,15 @@ With security in mind, we obviously want to verify the signature on our upstream
           done
 ```
 
+If the cosign signature doesn't match, this PR will not merge, and you'll get an actual error like this one.
+
 ```
 Error: no signatures found
 error during command execution: no signatures found
 ##[error]Process completed with exit code 10.
 ```
+
+It's also worth noting that this is one single PR that gets rolled out to everything. We didn't have to make multiple PRs into multiple repos, and the signature only gets checked once.
 
 ![](img-3.png)
 
