@@ -69,7 +69,7 @@ kubectl get --raw /metrics | grep -E 'kubernetes_feature_enabled\{name="(ImageVo
 
 ## The pipeline in one picture
 
-<!-- TODO: Walk the figure: the platform path (runtime patch) and the app-team path (app change) both end in Argo CD; every Pod is the shared runtime plus its own app volume. -->
+If we look at the diagram below, we'll see the two different patching paths and how each one rolls out to the environment. We have the runtime patching path as well as the application patching path. Let's focus on the runtime path, because that's what we're talking about in this post. What's happening here is we have TrueSource Trusted Artifacts as our source, and a new patch gets published. Renovate is watching for that, and it's going to find the new upstream patch and rewrite it into our runtime pointer, a small config file that maps each runtime line to an image. That change comes in as one PR, and it only merges once the image's signature is verified. Argo CD then uses the runtime pointer to replace the runtime placeholder in each application's Kubernetes manifest with the new runtime, and rolls out that new version. Notice we didn't change anything on the application side. All that's happening here is effectively one commit with a new runtime, which Argo CD rolls out to all of our applications, and they all pick up the new patch.
 
 {{< bundle-asset "diagram.css" >}}
 
