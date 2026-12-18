@@ -47,7 +47,7 @@ If we look at the code below, we'll see that the image is set to a `platform-run
       volumes:
         - name: app
           image:
-            reference: igbinary-api
+            reference: native-ext-app
 ```
 
 ### The app is a FROM scratch image volume
@@ -234,9 +234,9 @@ app:
 # The app team pins its own app volume (CI updates this digest).
 # The runtime image (platform-runtime) is set by the platform's ApplicationSet.
 images:
-  - name: igbinary-api
-    newName: ghcr.io/warroyo/runtime-patching-lab/igbinary-api
-    digest: sha256:f66628f2cebb028d4cc9c979f2ce5cdac5d7eb6b088ed55937a3a9db9523887b
+  - name: native-ext-app
+    newName: ghcr.io/warroyo/runtime-patching-lab/native-ext-app
+    digest: sha256:d8cfe68332dc32cd605848ccb5933fba2e557172fd01357ba17eb6e327ec739b
 ```
 
 ```yaml
@@ -277,7 +277,7 @@ images:
 
 ```
 hello on PHP 8.5.13
-igbinary-api on PHP 8.5.13: igbinary 3.2.17RC1 (/app/ext/igbinary.so, round trip ok), guzzlehttp/psr7 2.13.8
+native-ext-app on PHP 8.5.13: igbinary 3.2.17RC1 (/app/ext/igbinary.so, round trip ok), guzzlehttp/psr7 3.6.2
 ```
 
 ![](img-4.png)
@@ -324,7 +324,7 @@ platform image: deployment.apps/hello-a configured (server dry run)
 
 ### A bad runtime stalls; old Pods keep serving
 
-<!-- TODO: The wrong-minor test: an 8.4 image under php-8.5. Pure PHP apps ran fine; igbinary-api's new Pod never got Ready because the extension's module API didn't match, the rollout hit its progress deadline, and maxUnavailable 0 kept the old Pods serving. -->
+<!-- TODO: The wrong-minor test: an 8.4 image under php-8.5. Pure PHP apps ran fine; native-ext-app's new Pod never got Ready because the extension's module API didn't match, the rollout hit its progress deadline, and maxUnavailable 0 kept the old Pods serving. -->
 
 ```
 PHP Warning:  PHP Startup: igbinary: Unable to initialize module
@@ -333,9 +333,6 @@ PHP    compiled with module API=20240924
 These options need to match
 ```
 
-```
-ReplicaSet "igbinary-api-68b9c7d8f6" has timed out progressing.
-```
 
 ### Rollback is git revert
 
@@ -358,7 +355,7 @@ git push origin main
 
 ```
 $ pipeline/scripts/fleet.sh demo-ns
-php-8.5  sha256:366a5f597200  current  pods=8  apps=hello-a,hello-b,hello-c,igbinary-api
+php-8.5  sha256:366a5f597200  current  pods=8  apps=hello-a,hello-b,hello-c,native-ext-app
 ```
 
 ```promql
@@ -375,7 +372,7 @@ count by (image_spec) (kube_pod_container_info{namespace="demo-ns", container="a
 
 ### A dependency CVE rebuilds one app volume
 
-<!-- TODO: The psr7 2.13.8 to 3.6.2 update: Renovate PR, app team merges, CI rebuilds the volumes against the line's runtime; hello's digest came out the same, only igbinary-api changed and only its 2 Pods restarted. -->
+<!-- TODO: The psr7 2.13.8 to 3.6.2 update: Renovate PR, app team merges, CI rebuilds the volumes against the line's runtime; hello's digest came out the same, only native-ext-app changed and only its 2 Pods restarted. -->
 
 ```yaml
 image=$(yq ".data[\"$line\"]" pipeline/platform/runtimes.yaml)
@@ -384,7 +381,7 @@ echo "image=${image/<harbor>\/<proxy-project>\//<tanzu-hub-registry>/}" >> "$GIT
 
 ### A new runtime minor is a new line
 
-<!-- TODO: Moving to a new minor is the app team's change: the platform adds the line to the pointer first, then the app switches its line. 8.1 and 8.0 apps have no PHP2Shell fix, so they move lines. Aside, one or two sentences: native code in the volume is built against the line's ABI; a patch keeps it, a minor doesn't; an extension the runtime ships is switched on, one it doesn't ship is built in the app's own build (link the igbinary-api Containerfile in the repo). -->
+<!-- TODO: Moving to a new minor is the app team's change: the platform adds the line to the pointer first, then the app switches its line. 8.1 and 8.0 apps have no PHP2Shell fix, so they move lines. Aside, one or two sentences: native code in the volume is built against the line's ABI; a patch keeps it, a minor doesn't; an extension the runtime ships is switched on, one it doesn't ship is built in the app's own build (link the native-ext-app Containerfile in the repo). -->
 
 ## What it costs at scale
 
