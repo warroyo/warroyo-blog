@@ -61,7 +61,7 @@ FROM scratch
 COPY index.php /index.php
 ```
 
-The image volume feature is a native Kubernetes feature. The command below will show you how to check if it's actually turned on. In VKS, it's on by default in version 1.37.
+The image volume feature is a native Kubernetes feature. The command below will show you how to check if it's actually turned on. In VKS, it's on by default in Kubernetes 1.37.
 
 ```sh
 kubectl get --raw /metrics | grep -E 'kubernetes_feature_enabled\{name="(ImageVolume|ImageVolumeWithDigest|MutatingAdmissionPolicy)"'
