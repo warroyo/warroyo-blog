@@ -52,7 +52,7 @@ If we look at the code below, we'll see that the image is set to a `platform-run
 
 ### The app is a FROM scratch image volume
 
-<!-- TODO: No OS, no interpreter, just the app's files. What ends up in the volume (code, Composer packages, compiled extensions) and how small it is (273 bytes for hello, 346 KB for igbinary-api). VKS 1.37 has ImageVolume on; how to check. -->
+If we look at the actual Dockerfile for the application, we'll see that it's not pulling in any runtime. It's built `FROM scratch`. So this image is only going to contain the actual application and anything it needs alongside it, like its dependencies or compiled libraries.
 
 ```dockerfile
 # App volume: no OS, no interpreter. The image root is mounted at the
