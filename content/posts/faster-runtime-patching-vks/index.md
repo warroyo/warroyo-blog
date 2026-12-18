@@ -124,15 +124,15 @@ If we look at the diagram below, we'll see the two different patching paths and 
 
 ## Following one CVE through the platform path
 
-<!-- TODO: Set up the walk: the lab's php-8.5 line was on 8.5.11 (both CVEs open) and one PR moved it to 8.5.13 (both fixed). -->
+Okay, let's dive a bit into the details of what's actually happening here.
 
 ### A patched runtime ships
 
-<!-- TODO: What TrueSource is, high level only: hardened images rebuilt from verified source, signed, with SLSA provenance and SBOMs. Link the public TechDocs page. Pulled through a Harbor proxy cache. -->
+As we mentioned, a new patched runtime ships upstream in TrueSource. So we need to take that new runtime image and push it out to our applications.
 
 ### Renovate opens one PR to the pointer
 
-<!-- TODO: The runtime pointer: one file in platform git mapping each runtime line to a digest-pinned image. -->
+Let's start by looking at the actual config. This config file, a ConfigMap, is the runtime pointer. This is where we associate each runtime line, like `php-8.5`, with the actual image and its digest, and it's what Renovate is going to update.
 
 ```yaml
 apiVersion: v1
