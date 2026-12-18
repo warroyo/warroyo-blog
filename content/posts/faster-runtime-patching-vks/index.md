@@ -164,7 +164,7 @@ The `versioningTemplate` is how Renovate makes sense of a TrueSource tag like `8
 }
 ```
 
-Once it finds a newer patch, it's going to modify the runtime pointer. The rules below decide what happens next. Patches (and digest-only rebuilds) are grouped into one PR and automerged. We ignore any minors here, because those aren't compatible: a new minor can change the runtime's ABI, so anything compiled against `8.5` may not load on `8.6`. A new minor becomes a new runtime line that apps move to on their own, which we'll come back to later. `separateMinorPatch` matters here, because without it Renovate only offers the newest version, which is a minor, and the patch never shows up. The last two rules keep Renovate's Composer manager away from the runtime: it updates app dependencies, but it doesn't touch the `php` version in `composer.json`, because that's the runtime line's job.
+Once it finds a newer patch, it's going to modify the runtime pointer. The rules below decide what happens next. We ignore any minors here, because those aren't compatible: a new minor can change the runtime's ABI, so anything compiled against `8.5` may not load on `8.6`. A new minor becomes a new runtime line that apps move to on their own, which we'll come back to later. `separateMinorPatch` matters here, because without it Renovate only offers the newest version, which is a minor, and the patch never shows up. The last two rules keep Renovate's Composer manager away from the runtime: it updates app dependencies, but it doesn't touch the `php` version in `composer.json`, because that's the runtime line's job.
 
 ```json
 { "matchDepTypes": ["runtime-line"], "separateMinorPatch": true },
