@@ -187,7 +187,7 @@ Here's what the PR looks like. It's one line with a new tag and a new digest, st
 
 #### Aside: automerge only after cosign verify, once per fleet
 
-<!-- TODO: The check runs on the pointer PR: cosign verifies the signature and the SLSA provenance against Broadcom's published key. Once for the whole fleet, not once per app pipeline. Why --insecure-ignore-tlog, and why platformAutomerge is false. A digest Broadcom never signed fails. -->
+With security in mind, we obviously want to verify the signature on our upstream runtime images. This next section of code runs as a check on the PR and validates the signature, and the provenance, against Broadcom's published key before anything merges.
 
 ```yaml
       - name: Verify signature and provenance of every runtime line
