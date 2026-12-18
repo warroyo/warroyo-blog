@@ -144,7 +144,9 @@ data:
   php-8.5: <harbor>/<proxy-project>/containers/photon-5/php-fpm:8.5.13-photon-5-r9@sha256:366a5f5972007e075ac58b4d494a69d5a4c832826fe5ca0894077a5cb93e539c
 ```
 
-<!-- TODO: How Renovate reads it: regex versioning because the tags carry a photon-5-rN build suffix; it looks tags up on Broadcom and writes the Harbor path back. Patches automerge, a new minor is disabled (it becomes a new line), and the php constraint in composer.json is left alone. -->
+Renovate doesn't know about our runtime pointer out of the box, so we give it a [custom regex manager](https://docs.renovatebot.com/modules/manager/regex/). If we look at the regex here, Renovate is going to look at our pipeline files, in this case the runtime pointer, and pull four things out of each line: the runtime line name (`php-8.5`), the image, the current tag and the current digest. It then goes and looks up on Broadcom the different tags available for that TrueSource image. We write the result back to a Harbor-based path, because Harbor is our internal registry. We're not pulling directly from TrueSource; we're proxy caching through Harbor. The catch is that a proxy cache only knows about tags someone has already pulled, so Renovate has to look the tags up upstream (`packageNameTemplate` swaps the Harbor path for Broadcom's) and then write the Harbor path back into the file.
+
+The `versioningTemplate` is how Renovate makes sense of a TrueSource tag like `8.5.13-photon-5-r9`: it splits it into the PHP version (`8.5.13`), the OS (`photon-5`) and a build number (`r9`). That way it can tell a patch (`8.5.11` to `8.5.13`) from a minor (`8.5` to `8.6`), and a rebuild of the same version (`r4` to `r9`) still counts as an update.
 
 ```json
 {
@@ -162,6 +164,8 @@ data:
 }
 ```
 
+Once it finds a newer patch, it's going to modify the runtime pointer. The rules below decide what happens next. Patches (and digest-only rebuilds) are grouped into one PR and automerged. We ignore any minors here, because those aren't compatible: a new minor can change the runtime's ABI, so anything compiled against `8.5` may not load on `8.6`. A new minor becomes a new runtime line that apps move to on their own, which we'll come back to later. `separateMinorPatch` matters here, because without it Renovate only offers the newest version, which is a minor, and the patch never shows up. The last two rules keep Renovate's Composer manager away from the runtime: it updates app dependencies, but it doesn't touch the `php` version in `composer.json`, because that's the runtime line's job.
+
 ```json
 { "matchDepTypes": ["runtime-line"], "separateMinorPatch": true },
 { "matchDepTypes": ["runtime-line"], "matchUpdateTypes": ["minor", "major"], "enabled": false },
@@ -170,6 +174,8 @@ data:
 { "matchManagers": ["composer"], "automerge": false },
 { "matchManagers": ["composer"], "matchDepNames": ["php"], "enabled": false }
 ```
+
+Here's what the PR looks like. It's one line: a new tag and a new digest, still on the Harbor path.
 
 ```diff
  data:
