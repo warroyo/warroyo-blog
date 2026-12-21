@@ -389,6 +389,6 @@ echo "image=${image/<harbor>\/<proxy-project>\//<tanzu-hub-registry>/}" >> "$GIT
 
 ## Final thoughts and takeaways
 
-I think this is a really good model for mature platform teams that have good processes for how they handle golden images and the developer pipelines that deliver applications. However, there are some gotchas. The images need to be able to work together, and this breaks what used to be a single immutable image into two immutable objects, the runtime and the app, that now have to be coordinated.
+I think this is a really good model for mature platform teams that have good processes for how they handle golden images and the developer pipelines that deliver applications. However, there are some gotchas. What used to be a single immutable image is now two immutable images, the runtime and the app, and they have to work together. Each one is still pinned and versioned, but the combination is decided at deploy time. A runtime patch can put an app on a runtime it was never built or tested with, so compatibility between the two becomes something the platform and app teams have to manage.
 
 <!-- TODO: the gotchas of two immutable objects instead of one (pick from the list in chat), then the off-the-shelf pieces, a custom controller as an option for later, and a link to the repo -->
