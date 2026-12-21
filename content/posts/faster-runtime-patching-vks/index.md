@@ -6,8 +6,6 @@ summary: "patching the runtime under every app on VKS with one commit"
 tags: ["kubernetes", "vmware", "vks", "vcf", "argocd", "cloud-native"]
 ---
 
-<!-- TODO: Before publishing, rewrite the runtime-patching-lab README for PHP. -->
-
 With the amount of CVEs that are coming out these days, patching apps on Kubernetes quicker has become more important, particularly at scale where you might have many applications across many clusters and many application teams. This pattern for patching has been done by Cloud Foundry for many years, where the actual runtime is handled by the platform team, and the application teams do not need to care about the actual patching of their runtime. The platform handles all of it, and instead of going through and patching a number of applications throughout a number of application teams, they simply patch the runtime, and this is much quicker. So how can we handle this on Kubernetes? That's what we're going to tackle in this blog.
 
 ## A pattern we know works
