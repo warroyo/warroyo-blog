@@ -221,7 +221,9 @@ It's also worth noting that this is one single PR that gets rolled out to everyt
 
 ### The ApplicationSet injects the pointer into every app
 
-<!-- TODO: The app team picks a line in app.yaml and pins only its own app volume. The ApplicationSet matrix reads every app and the pointer, and sets platform-runtime to the line's image with kustomize images. -->
+We want app teams to know which runtime to pick, and we don't want the platform team going in and updating every single manifest file, which would go against the whole point of platform patching. So each app has an `app.yaml` that defines which runtime the app uses. It names a runtime line, like `php-8.5`, which is an abstraction, rather than the full image and digest. The app team still pins its own app volume by digest in its kustomization, and CI updates that digest for them.
+
+When the app is deployed, an Argo CD [ApplicationSet](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/) reads the runtime line from each app's `app.yaml` and looks that line up in the runtime pointer. It then sets the real runtime image in place of the `platform-runtime` placeholder using [kustomize images](https://argo-cd.readthedocs.io/en/stable/user-guide/kustomize/). That happens in the Argo CD Application that the ApplicationSet generates, so nothing in the app's manifest files changes. When the pointer changes, every Application on that line gets the new image.
 
 ```yaml
 # Read by the ApplicationSet. The app team picks a runtime line;
