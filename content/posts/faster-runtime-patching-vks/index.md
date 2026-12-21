@@ -376,7 +376,15 @@ To keep ABI compatibility and make sure we're not regularly breaking apps, a new
 
 ## What it costs at scale
 
-<!-- TODO: Per runtime CVE at N apps: the rebuild model is N PRs, N approvals, N builds, N scans, up to N x 121 MB pushed; the pointer model is 1 PR, 0 builds, 1 signature check. At 1,000 apps: 17 to 167 CI-hours and about 121 GB. Two CVEs a few weeks apart double one and not the other. Pod restarts are N in both. -->
+So what does this look like at scale? When every app defines its own runtime, every single application image needs its own PR, approval, build and scan for each runtime CVE. With hundreds or thousands of apps, that easily adds up to many hours of pipeline runs before the rollouts even start. With the pointer-based model we've gone through in this post, it's just one PR, which is a lot faster. You still have to roll out every application, since each one restarts on the new runtime, but you don't have to run a pipeline build for each of them. At the rate CVEs are coming out now, with frontier AI models finding more of them, this saves a ton of time and gets you patched much faster.
+
+| Per runtime CVE, N apps | App owns its runtime | Platform runtime pointer |
+|---|---|---|
+| PRs | N | 1 |
+| Approvals | N | 0 (automerge after the signature check) |
+| App builds | N | 0 |
+| Scans reporting the CVE | N | 1 (the runtime image) |
+| Pod restarts | N | N |
 
 ## Final thoughts and takeaways
 
