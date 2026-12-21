@@ -387,6 +387,8 @@ echo "image=${image/<harbor>\/<proxy-project>\//<tanzu-hub-registry>/}" >> "$GIT
 
 <!-- TODO: Per runtime CVE at N apps: the rebuild model is N PRs, N approvals, N builds, N scans, up to N x 121 MB pushed; the pointer model is 1 PR, 0 builds, 1 signature check. At 1,000 apps: 17 to 167 CI-hours and about 121 GB. Two CVEs a few weeks apart double one and not the other. Pod restarts are N in both. -->
 
-## Wrapping up
+## Final thoughts and takeaways
 
-<!-- TODO: What you'd take away, the off-the-shelf pieces, and a custom controller as an option for later. Link the repo. -->
+I think this is a really good model for mature platform teams that have good processes for how they handle golden images and the developer pipelines that deliver applications. However, there are some gotchas. The images need to be able to work together, and this breaks what used to be a single immutable image into two immutable objects, the runtime and the app, that now have to be coordinated.
+
+<!-- TODO: the gotchas of two immutable objects instead of one (pick from the list in chat), then the off-the-shelf pieces, a custom controller as an option for later, and a link to the repo -->
