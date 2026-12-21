@@ -28,13 +28,19 @@ silently.
 2. **No stubs left.** No `<!-- TODO` remains anywhere in the post. If any do,
    list them and stop; a half-written post must not reach a PR.
 3. **Front matter.** `title`, `date`, `summary` and `tags` all present and
-   non-empty, and `draft: false`. Tags reuse the existing vocabulary — see
+   non-empty, and `draft: false`. Set `date` to the publish day: the scaffold
+   wrote the day the branch was cut. Tags reuse the existing vocabulary — see
    `.claude/blog-style.md`.
 4. **Images resolve.** Every relative image and video reference in `index.md`
    exists in the page bundle, and every file in the bundle is referenced by
    something. Report orphans in both directions — a `![](img-4.png)` with no
    file breaks the post, and an unreferenced screenshot usually means a figure
    was forgotten. Check `featured.*` exists.
+   If it doesn't, offer one: a simple HTML card (three or four boxes and arrows
+   naming the post's main pieces, in the site's colours), rendered at 1600x900
+   with headless Chrome. Keep it uncluttered: the full post diagram is too busy
+   for a card.
+   Image placeholders the author no longer wants are removed, not left broken.
 5. **Build.** If `hugo` is on PATH, run `make check` — a clean production build
    that fails on warnings. If it is not installed (the usual case on the
    server), say so plainly rather than implying the post was built.
@@ -54,5 +60,12 @@ Body: one line on what the post covers, the preview URL, and a short checklist
 of what was verified. Do **not** merge — merging is publishing, and that is the
 author's call.
 
-Report the PR URL, then set the brief's `status: shipped` if it is reachable.
-Mention that merging to `main` is what puts it live.
+Report the PR URL. Mention that merging to `main` is what puts it live.
+
+If the author says to publish, merge with a merge commit (`gh pr merge
+<n> --merge`, as earlier posts were), but only after showing them anything that
+changed since they said so. Wait for the `Cloudflare Pages` check on the merge
+commit, then fetch the live URL (`https://warroyo.com/posts/<slug>/`). A 404 in
+the first minute is normal while the domain picks up the deploy. Retry before
+reporting a problem. Once it returns 200, set the brief's `status: shipped`,
+commit and push the vault.

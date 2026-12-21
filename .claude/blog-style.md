@@ -43,6 +43,24 @@ them.
 Never write prose into a stub speculatively "to get started". An empty stub is a
 clear instruction; a filled one is something they now have to notice and delete.
 
+### When the author asks for more
+
+The rule above is the default, not a ban. `/post-dictate` walks the stubs, and
+in practice the author often adds an instruction to a dictation: "tidy this",
+"verify it's accurate", "give me a draft". Then:
+
+- **Accuracy always wins.** A wrong version, mechanism or claim is fixed even in
+  verbatim mode, and the author is told what changed and why. Check against the
+  brief and the lab, not memory.
+- **"Tidy"** means tighten the sentences while keeping the author's points, their
+  order, and their cadence. It is not a rewrite.
+- **"Draft"** is the only time you write a paragraph from nothing. Write it in
+  the author's voice and wait for a yes before it goes in.
+- **Always show the result.** After placing, tidying or fixing, quote every
+  changed paragraph in full as it now reads, then list the changes with reasons.
+  The author reviews the text on a phone, and a change list alone can't be
+  reviewed.
+
 ## Voice
 
 First person, conversational, contractions. The author is writing as someone who
@@ -70,6 +88,16 @@ Other recurring habits worth preserving:
   across a feature".
 - Honest about scope: "I am not going to go into detail on how to set up X in
   this post, but here are the official docs."
+
+Punctuation and sentence starts:
+
+- **No colons or semicolons in running prose.** Split into two sentences or
+  rephrase ("It's one line with a new tag", not "It's one line: a new tag"). A
+  short bullet list is fine where a colon would introduce one. Code, YAML and
+  front matter keep theirs. Headings too: "A bad runtime stalls and old Pods keep
+  serving", not "…stalls; old Pods…".
+- **Don't start sentences with "And".** Fold the sentence into the previous one
+  or use "also". Sentences starting with "So" are his and stay.
 
 ## Structure
 
