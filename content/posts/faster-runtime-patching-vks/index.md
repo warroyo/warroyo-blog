@@ -366,10 +366,6 @@ php-8.5  sha256:366a5f597200  current  pods=8  apps=hello-a,hello-b,hello-c,nati
 count by (image_spec) (kube_pod_container_info{namespace="demo-ns", container="app"})
 ```
 
-### What's not there yet
-
-<!-- TODO: One line: no rollout waves (Progressive Syncs are off and the Argo CD Service's CR can't turn them on) and polling instead of a webhook. -->
-
 ## The app team's path
 
 <!-- TODO: What stays with the app team: their code and dependencies, and the choice of runtime line. -->
