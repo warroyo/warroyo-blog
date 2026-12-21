@@ -355,7 +355,7 @@ git push origin main
 
 ### Seeing the fleet
 
-<!-- TODO: Which apps run which runtime digest, and whether each line is current. Image volumes don't show in kube_pod_container_info, so runtime findings and app findings never mix. -->
+One valuable piece here is that because every app runs a platform runtime image, we can now look across the environment and see what everything is running on. This is useful when security asks what's vulnerable in the environment, or what's been patched. In this case, we could use a script like the one below, which groups every running app by its runtime line and digest and shows whether that line is current with the runtime pointer. You could also use something like Prometheus with [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics) to surface the same details across your entire fleet.
 
 ```
 $ pipeline/scripts/fleet.sh demo-ns
