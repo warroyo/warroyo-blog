@@ -372,7 +372,7 @@ Now that we've covered how the platform team rolls out a new runtime, let's take
 
 ### A new runtime minor is a new line
 
-<!-- TODO: Moving to a new minor is the app team's change: the platform adds the line to the pointer first, then the app switches its line. 8.1 and 8.0 apps have no PHP2Shell fix, so they move lines. Aside, one or two sentences: native code in the volume is built against the line's ABI; a patch keeps it, a minor doesn't; an extension the runtime ships is switched on, one it doesn't ship is built in the app's own build (link the native-ext-app Containerfile in the repo). -->
+To keep ABI compatibility and make sure we're not regularly breaking apps, a new runtime minor is always a new line in the runtime pointer, never a patch to an existing one. That means when a fix needs a new minor because there's no patch release for the one an app is on, switching is the app team's responsibility. The platform team adds the new line to the pointer, and the app team changes the line in its `app.yaml`. PHP2Shell is a good example. There's no fix for PHP 8.1, so an app on 8.1 has to move to a line that has one, like 8.2.
 
 ## What it costs at scale
 
