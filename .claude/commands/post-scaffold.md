@@ -76,4 +76,14 @@ the only thing standing between the private log and a public repo.
 7. If the brief file is writable, set its `status: scaffolded`. If it is not
    reachable, skip this silently — it is bookkeeping, not a failure.
 8. Tell the author: the branch, the preview URL, and how many TODO stubs are
-   waiting. Then stop. Filling them is the next, spoken, step.
+   waiting. Then stop. Filling them is the next, spoken, step: `/post-dictate
+   <slug>`.
+
+Notes from past runs:
+- Cloudflare truncates long branch aliases (`post/faster-runtime-patching-vks`
+  became `post-faster-runtime-patching`). Report the alias the check run gives,
+  not the predicted one.
+- An HTML figure pasted into the body must have no blank lines inside it, or
+  goldmark ends the HTML block early. Load its CSS with `{{< bundle-asset >}}`.
+- Don't put a code block in the post that the brief flags as revealing image
+  internals; leave a stub that links to the file in the repo instead.
