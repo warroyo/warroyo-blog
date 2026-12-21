@@ -288,7 +288,11 @@ native-ext-app on PHP 8.5.13: igbinary 3.2.17RC1 (/app/ext/igbinary.so, round tr
 
 ## What keeps it safe
 
-Because we need to keep ABI compatibility, and because we want to make sure app teams aren't picking runtimes that aren't available or validated by the platform team, we need some guardrails. There are three, keeping apps on platform runtimes, failing safely when a runtime is bad, and rolling back easily.
+Because we need to keep ABI compatibility, and because we want to make sure app teams aren't picking runtimes that aren't available or validated by the platform team, we need some guardrails. Here are the three.
+
+- Keeping apps on platform runtimes
+- Failing safely when a runtime is bad
+- Rolling back easily
 
 ### Apps can't pick their own runtime
 
