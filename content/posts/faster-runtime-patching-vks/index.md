@@ -275,7 +275,7 @@ images:
 
 ### Pods restart on the new runtime; the apps are untouched
 
-<!-- TODO: What happened after the merge: the check passed, the PR automerged, all 8 Pods were Ready on 8.5.13 within 59s. No app repo, build or image changed. The igbinary .so built on 8.5.11 loads unchanged on 8.5.13. -->
+Once the checks pass, like validating the image signature, and the PR merges, the new runtime rolls out to the running applications. In this case there's no application rebuild, no app images rebuilt, and no application pipeline that has to rerun. It's simply the single merge, deployed by Argo CD out to all of the applications. And because we're changing the runtime image in each Deployment, every app goes through a normal Kubernetes rolling update.
 
 ```
 hello on PHP 8.5.13
