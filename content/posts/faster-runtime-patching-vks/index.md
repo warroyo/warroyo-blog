@@ -6,7 +6,7 @@ summary: "patching the runtime under every app on VKS with one commit"
 tags: ["kubernetes", "vmware", "vks", "vcf", "argocd", "cloud-native"]
 ---
 
-<!-- TODO: Figures still to make: img-1 (CF pattern, the platform swaps the layer under the apps), img-2 (PR #8 with the green verify check), img-3 (PR #12 failed verify), img-4 (Argo CD UI, four apps synced on the new digest), img-5 (PR #11 automerge disabled). Scale comparison table for 'What it costs at scale' still to build (static HTML, 10 / 100 / 1,000 apps). Before publishing: confirm PHP2Shell CVE-2026-109618/109619 and CVE-2026-126714 IDs and fixed versions on php.net and NVD; push github.com/warroyo/runtime-patching-lab public; rewrite its README for PHP. -->
+<!-- TODO: Before publishing, rewrite the runtime-patching-lab README for PHP. -->
 
 With the amount of CVEs that are coming out these days, patching apps on Kubernetes quicker has become more important, particularly at scale where you might have many applications across many clusters and many application teams. This pattern for patching has been done by Cloud Foundry for many years, where the actual runtime is handled by the platform team, and the application teams do not need to care about the actual patching of their runtime. The platform handles all of it, and instead of going through and patching a number of applications throughout a number of application teams, they simply patch the runtime, and this is much quicker. So how can we handle this on Kubernetes? That's what we're going to tackle in this blog.
 
@@ -17,8 +17,6 @@ I mentioned this in the intro, but to add a little more. With Cloud Foundry, the
 Then there's the second piece, the actual application runtime. This is handled through [buildpacks](https://docs.cloudfoundry.org/buildpacks/). The app says which line of the runtime it wants, like PHP 8.5, and the buildpack ships the latest patch for that line, so you can restage an application with a new buildpack without changing any of the application code, and it will be patched. A patch release keeps the ABI the same, so compiled extensions keep working too. This can all be managed by the platform team without having to go to the application teams.
 
 So, for example, patching the recent PHP vulnerability, PHP2Shell, for many teams running Cloud Foundry was simply taking in the new patch from the buildpack ([php-buildpack v5.1.4](https://github.com/cloudfoundry/php-buildpack/releases/tag/v5.1.4) added PHP 8.5.12, 8.4.27, 8.3.36 and 8.2.35) and restaging their applications with `cf restage --strategy rolling`, so there's no downtime. No application teams to bother, no pipelines to have to rerun or anything like that. Very simple for the platform team to manage.
-
-![](img-1.png)
 
 ## On Kubernetes, every app owns its runtime
 
@@ -183,8 +181,6 @@ Here's what the PR looks like. It's one line with a new tag and a new digest, st
 +  php-8.5: <harbor>/<proxy-project>/containers/photon-5/php-fpm:8.5.13-photon-5-r9@sha256:366a5f5972007e075ac58b4d494a69d5a4c832826fe5ca0894077a5cb93e539c
 ```
 
-![](img-2.png)
-
 #### Aside: automerge only after cosign verify, once per fleet
 
 With security in mind, we obviously want to verify the signature on our upstream runtime images. This next section of code runs as a check on the PR and validates the signature, and the provenance, against Broadcom's published key before anything merges.
@@ -216,8 +212,6 @@ error during command execution: no signatures found
 ```
 
 It's also worth noting that this is one single PR that gets rolled out to everything. We didn't have to make multiple PRs into multiple repos, and the signature only gets checked once.
-
-![](img-3.png)
 
 ### The ApplicationSet injects the pointer into every app
 
@@ -284,8 +278,6 @@ hello on PHP 8.5.13
 native-ext-app on PHP 8.5.13: igbinary 3.2.17RC1 (/app/ext/igbinary.so, round trip ok), guzzlehttp/psr7 3.6.2
 ```
 
-![](img-4.png)
-
 ## What keeps it safe
 
 Because we need to keep ABI compatibility, and because we want to make sure app teams aren't picking runtimes that aren't available or validated by the platform team, we need some guardrails. Here are the three.
@@ -341,7 +333,6 @@ PHP    compiled with module API=20240924
 These options need to match
 ```
 
-
 ### Rollback is git revert
 
 If a runtime rolls out and fails for some other reason, rolling back is just changing the runtime back. Since the pointer lives in git, that's a `git revert` of the pointer commit, and Argo CD rolls every app back to the previous runtime. In my lab the Pods were Ready on the old runtime about 5 minutes after the push, most of that being Argo CD polling git. Renovate will offer the same patch again afterwards, but it won't automerge a patch that was already automerged once, so a person has to decide to try it again.
@@ -354,8 +345,6 @@ git push origin main
 ```
 🚦 **Automerge**: Disabled because a matching PR was automerged previously.
 ```
-
-![](img-5.png)
 
 ### Seeing the fleet
 
