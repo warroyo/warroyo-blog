@@ -391,4 +391,6 @@ echo "image=${image/<harbor>\/<proxy-project>\//<tanzu-hub-registry>/}" >> "$GIT
 
 I think this is a really good model for mature platform teams that have good processes for how they handle golden images and the developer pipelines that deliver applications. However, there are some gotchas. What used to be a single immutable image is now two immutable images, the runtime and the app, and they have to work together. Each one is still pinned and versioned, but the combination is decided at deploy time. A runtime patch can put an app on a runtime it was never built or tested with, so compatibility between the two becomes something the platform and app teams have to manage.
 
-<!-- TODO: the gotchas of two immutable objects instead of one (pick from the list in chat), then the off-the-shelf pieces, a custom controller as an option for later, and a link to the repo -->
+A few things come with that. Apps with compiled code, like the igbinary extension in my lab, break if they land on the wrong runtime minor. The app's dependencies have to be scanned separately from the runtime. And a runtime patch reaches every app before any one of them has been tested on it. So the trade-off is really patching speed for security versus having mature deployment pipelines that validate ahead of time that the runtime and the apps work together. The more of that testing you can run against a new runtime before the pointer moves, the more you get both.
+
+<!-- TODO: the off-the-shelf pieces, a custom controller as an option for later, and a link to the repo -->
