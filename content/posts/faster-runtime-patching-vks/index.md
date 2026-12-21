@@ -120,11 +120,7 @@ If we look at the diagram below, we'll see the two different patching paths and 
 
 ## Following one CVE through the platform path
 
-Okay, let's dive a bit into the details of what's actually happening here.
-
-### A patched runtime ships
-
-As we mentioned, a new patched runtime ships upstream in TrueSource. So we need to take that new runtime image and push it out to our applications.
+Okay, let's dive a bit into the details of what's actually happening here. As we mentioned, a new patched runtime ships upstream in TrueSource. So we need to take that new runtime image and push it out to our applications.
 
 ### Renovate opens one PR to the pointer
 
@@ -265,9 +261,9 @@ images:
         namespace: demo-ns
 ```
 
-### Pods restart on the new runtime; the apps are untouched
+### Pods restart on the new runtime, the apps are untouched
 
-Once the checks pass, like validating the image signature, and the PR merges, the new runtime rolls out to the running applications. In this case there's no application rebuild, no app images rebuilt, and no application pipeline that has to rerun. It's simply the single merge, deployed by Argo CD out to all of the applications. And because we're changing the runtime image in each Deployment, every app goes through a normal Kubernetes rolling update.
+Once the checks pass, like validating the image signature, and the PR merges, the new runtime rolls out to the running applications. In this case there's no application rebuild, no app images rebuilt, and no application pipeline that has to rerun. It's simply the single merge, deployed by Argo CD out to all of the applications. Because we're changing the runtime image in each Deployment, every app goes through a normal Kubernetes rolling update.
 
 In my lab, all 8 Pods were Ready on PHP 8.5.13 within 59 seconds of the merge. The igbinary extension in `native-ext-app`, which was built against 8.5.11, loaded on 8.5.13 without a rebuild, because a patch release keeps the same ABI. Here's what the apps report after the rollout.
 
@@ -320,7 +316,7 @@ unknown line: unknown runtime line: php-8.4
 platform image: deployment.apps/hello-a configured (server dry run)
 ```
 
-### A bad runtime stalls; old Pods keep serving
+### A bad runtime stalls and old Pods keep serving
 
 The policy checks where the runtime comes from, not whether it works with every app. If a bad runtime makes it into the pointer, Kubernetes is the next guardrail. In my lab I put a PHP 8.4 image under the `php-8.5` line on purpose. The plain PHP apps ran fine on it, but `native-ext-app`'s igbinary extension was built for 8.5 and refused to load, so its new Pod never got Ready. The rollout stopped at its progress deadline, and because the Deployment doesn't take old Pods down until new ones are Ready, the old Pods kept serving the whole time.
 
@@ -381,6 +377,6 @@ So what does this look like at scale? When every app defines its own runtime, ev
 
 I think this is a good process for mature platform teams who have golden paths. However, there are some gotchas. What used to be a single immutable image is now two immutable images, the runtime and the app, and they have to work together. Each one is still pinned and versioned, but the combination is decided at deploy time. A runtime patch can put an app on a runtime it was never built or tested with, so compatibility between the two becomes something the platform and app teams have to manage.
 
-A few things come with that. Apps with compiled code, like the igbinary extension in my lab, break if they land on the wrong runtime minor. The app's dependencies have to be scanned separately from the runtime. And a runtime patch reaches every app before any one of them has been tested on it. So the trade-off is really patching speed for security versus validating each app on its new runtime before it ships. To make that safe, you want a firm contract that patches stay within a runtime line, rollouts that go out in waves with good health checks, and a fast rollback, and you can add tests that run your apps against a new runtime before the pointer moves.
+A few things come with that. Apps with compiled code, like the igbinary extension in my lab, break if they land on the wrong runtime minor. The app's dependencies have to be scanned separately from the runtime. A runtime patch also reaches every app before any one of them has been tested on it. So the trade-off is really patching speed for security versus validating each app on its new runtime before it ships. To make that safe, you want a firm contract that patches stay within a runtime line, rollouts that go out in waves with good health checks, and a fast rollback, and you can add tests that run your apps against a new runtime before the pointer moves.
 
-In this post, we used a handful of off-the-shelf components. TrueSource provides the runtime images, and Renovate works through the patching. Argo CD and ApplicationSets, with kustomize, roll those images out to the apps. A ValidatingAdmissionPolicy, which is a built-in Kubernetes feature, makes sure the right runtime is being rolled out. And image volumes, which are part of upstream Kubernetes and available on VKS, let us split the app from the runtime. All of this is off the shelf, really no custom code here. Everything from my lab is in the [runtime-patching-lab](https://github.com/warroyo/runtime-patching-lab) repo if you want to try it yourself.
+In this post, we used a handful of off-the-shelf components. TrueSource provides the runtime images, and Renovate works through the patching. Argo CD and ApplicationSets, with kustomize, roll those images out to the apps. A ValidatingAdmissionPolicy, which is a built-in Kubernetes feature, makes sure the right runtime is being rolled out. Image volumes, which are part of upstream Kubernetes and available on VKS, let us split the app from the runtime. All of this is off the shelf, really no custom code here. Everything from my lab is in the [runtime-patching-lab](https://github.com/warroyo/runtime-patching-lab) repo if you want to try it yourself.
