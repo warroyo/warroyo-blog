@@ -288,11 +288,11 @@ native-ext-app on PHP 8.5.13: igbinary 3.2.17RC1 (/app/ext/igbinary.so, round tr
 
 ## What keeps it safe
 
-<!-- TODO: Why handing the runtime to the platform doesn't mean losing control: guardrails on what apps can run, how a bad runtime fails, how you roll back, and how you see the fleet. -->
+Because we need to keep ABI compatibility, and because we want to make sure app teams aren't picking runtimes that aren't available or validated by the platform team, we need some guardrails. There are three, keeping apps on platform runtimes, failing safely when a runtime is bad, and rolling back easily.
 
 ### Apps can't pick their own runtime
 
-<!-- TODO: A ValidatingAdmissionPolicy: Deployments must name a runtime line, the line must exist in the pointer, and the app container must run the platform's image by digest. What it denied in the lab. -->
+The first guardrail is a [ValidatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) in each cluster. It checks that every app Deployment names a runtime line, that the line exists in the runtime pointer, and that the app container runs the platform's image for that line, pinned by digest. If an app team tries to bring its own image, a tag without a digest, or a line the platform doesn't offer, the Deployment is rejected. Here are the denials from my lab.
 
 ```yaml
   variables:
@@ -328,7 +328,7 @@ platform image: deployment.apps/hello-a configured (server dry run)
 
 ### A bad runtime stalls; old Pods keep serving
 
-<!-- TODO: The wrong-minor test: an 8.4 image under php-8.5. Pure PHP apps ran fine; native-ext-app's new Pod never got Ready because the extension's module API didn't match, the rollout hit its progress deadline, and maxUnavailable 0 kept the old Pods serving. -->
+The policy checks where the runtime comes from, not whether it works with every app. If a bad runtime makes it into the pointer, Kubernetes is the next guardrail. In my lab I put a PHP 8.4 image under the `php-8.5` line on purpose. The plain PHP apps ran fine on it, but `native-ext-app`'s igbinary extension was built for 8.5 and refused to load, so its new Pod never got Ready. The rollout stopped at its progress deadline, and because the Deployment doesn't take old Pods down until new ones are Ready, the old Pods kept serving the whole time.
 
 ```
 PHP Warning:  PHP Startup: igbinary: Unable to initialize module
@@ -340,7 +340,7 @@ These options need to match
 
 ### Rollback is git revert
 
-<!-- TODO: Revert the pointer commit and the fleet goes back (Pods Ready 256 to 311s after the push). Renovate offers the patch again but won't automerge it a second time: a person merges it. -->
+If a runtime rolls out and fails for some other reason, rolling back is just changing the runtime back. Since the pointer lives in git, that's a `git revert` of the pointer commit, and Argo CD rolls every app back to the previous runtime. In my lab the Pods were Ready on the old runtime about 5 minutes after the push, most of that being Argo CD polling git. Renovate will offer the same patch again afterwards, but it won't automerge a patch that was already automerged once, so a person has to decide to try it again.
 
 ```sh
 git revert --no-edit $(git log --format=%H -1 --grep='v8.5.13-photon-5-r9')
