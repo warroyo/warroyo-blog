@@ -368,7 +368,7 @@ count by (image_spec) (kube_pod_container_info{namespace="demo-ns", container="a
 
 ## The app team's path
 
-<!-- TODO: What stays with the app team: their code and dependencies, and the choice of runtime line. -->
+Now that we've covered how the platform team rolls out a new runtime, let's take a look at what the app team is responsible for. The app team simply packages its code and dependencies, and chooses a runtime line. That also makes the app team responsible for making sure the runtime line it picks is actually compatible with its code and dependencies. For example, the igbinary extension in `native-ext-app` is compiled code, so it has to be built against the same runtime line it runs on, PHP 8.5 in this case. It doesn't need the exact patch, which is why it kept working from 8.5.11 to 8.5.13. In my lab, CI builds the app volume against the runtime image for the app's line, so the two stay matched. If it does get messed up, it isn't a huge deal to fix, because as we saw in the previous section, a broken rollout stalls with the old Pods still serving, and rolling back is easy.
 
 ### A dependency CVE rebuilds one app volume
 
